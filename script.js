@@ -1,15 +1,12 @@
 window.addEventListener('load', function () {
   let lRef;
   let initSpeed, rMax;
-
-  let canv, ctx; // canvas and context : global variables (I know :( )
-  let maxx, maxy; // canvas sizes (in pixels)
+  let canv, ctx; 
+  let maxx, maxy; 
   let particles;
   let click;
   let org;
   let hue;
-  // shortcuts for Math.…
-
   const mrandom = Math.random;
   const mfloor = Math.floor;
   const mround = Math.round;
