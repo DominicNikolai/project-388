@@ -1,18 +1,16 @@
-"use strict";
+'use strict';
 
-window.addEventListener("load",function() {
-
-
+window.addEventListener('load', function () {
   let lRef;
   let initSpeed, rMax;
 
-  let canv, ctx;   // canvas and context : global variables (I know :( )
-  let maxx, maxy;  // canvas sizes (in pixels)
+  let canv, ctx; // canvas and context : global variables (I know :( )
+  let maxx, maxy; // canvas sizes (in pixels)
   let particles;
   let click;
   let org;
   let hue;
-// shortcuts for Math.…
+  // shortcuts for Math.…
 
   const mrandom = Math.random;
   const mfloor = Math.floor;
@@ -32,36 +30,43 @@ window.addEventListener("load",function() {
   const mhypot = Math.hypot;
   const msqrt = Math.sqrt;
 
-  const rac3   = msqrt(3);
+  const rac3 = msqrt(3);
   const rac3s2 = rac3 / 2;
   const mPIS3 = Math.PI / 3;
 
-//-----------------------------------------------------------------------------
-// miscellaneous functions
-//-----------------------------------------------------------------------------
+  //-----------------------------------------------------------------------------
+  // miscellaneous functions
+  //-----------------------------------------------------------------------------
 
-  function alea (min, max) {
-// random number [min..max[ . If no max is provided, [0..min[
+  function alea(min, max) {
+    // random number [min..max[ . If no max is provided, [0..min[
 
     if (typeof max == 'undefined') return min * mrandom();
     return min + (max - min) * mrandom();
   }
 
-// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-  function intAlea (min, max) {
-// random integer number [min..max[ . If no max is provided, [0..min[
+  function intAlea(min, max) {
+    // random integer number [min..max[ . If no max is provided, [0..min[
 
     if (typeof max == 'undefined') {
-      max = min; min = 0;
+      max = min;
+      min = 0;
     }
     return mfloor(min + (max - min) * mrandom());
   } // intAlea
 
-// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  function NoiseGen(rndFunc, period, nbHarmonics, attenHarmonics, lowValue = 0, highValue = 1) {
-
-/* this function returns a function which can be used as a noise generator
+  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  function NoiseGen(
+    rndFunc,
+    period,
+    nbHarmonics,
+    attenHarmonics,
+    lowValue = 0,
+    highValue = 1
+  ) {
+    /* this function returns a function which can be used as a noise generator
    the returned functions takes no parameter : it is supposed to be called for
    consecutive, evenly spaced points of time or space.
 - rndFunc is the random generator function used. It must return a value in the range
@@ -88,178 +93,176 @@ the finite precision of floating numbers)
 
 */
 
-  let arP0 = [];  // 'preceeding value' for each harmonic
-  let arP1 = [];  // 'succeding value'
-  let amplitudes = []; // amplitudes oh harmonics
-  let increments = []; // n / period, wich will be added to phases for every point
-  let phases = [];
-  let globAmplitude = 0;
-  if (!rndFunc) rndFunc = Math.random; // default value for rndFunc
-  if (nbHarmonics < 1) nbHarmonics = 1;
+    let arP0 = []; // 'preceeding value' for each harmonic
+    let arP1 = []; // 'succeding value'
+    let amplitudes = []; // amplitudes oh harmonics
+    let increments = []; // n / period, wich will be added to phases for every point
+    let phases = [];
+    let globAmplitude = 0;
+    if (!rndFunc) rndFunc = Math.random; // default value for rndFunc
+    if (nbHarmonics < 1) nbHarmonics = 1;
 
-  for (let kh = 1; kh <= nbHarmonics; ++ kh) {
-    arP0[kh] = rndFunc();
-    arP1[kh] = rndFunc();
-    amplitudes[kh] = (kh == 1) ? 1 : (amplitudes[kh - 1] * attenHarmonics);
-    globAmplitude += amplitudes[kh];
-    increments[kh] = kh / period;
-    phases[kh] = rndFunc();
-  } // for kh
-
-/* normalize amplitudes */
-  amplitudes.forEach ((value, kh) => amplitudes[kh] = value / globAmplitude * (highValue - lowValue))
-
-/* returned function here */
-  return function () {
-    let pf, pfl;
-    let signal = 0;
-    for (let kh = nbHarmonics; kh >= 1; --kh) {
-      pf = phases[kh] += increments[kh];
-      if (phases[kh] >= 1) {
-        pf = phases[kh] -= 1;
-        arP0[kh] = arP1[kh];
-        arP1[kh] = rndFunc();
-      } // if full period reached
-      pfl = pf * pf * (3 - 2 * pf); // always 0..1, but smoother
-      signal += (arP0[kh] * (1 - pfl) + arP1[kh] * pfl) * amplitudes[kh];
+    for (let kh = 1; kh <= nbHarmonics; ++kh) {
+      arP0[kh] = rndFunc();
+      arP1[kh] = rndFunc();
+      amplitudes[kh] = kh == 1 ? 1 : amplitudes[kh - 1] * attenHarmonics;
+      globAmplitude += amplitudes[kh];
+      increments[kh] = kh / period;
+      phases[kh] = rndFunc();
     } // for kh
-    return signal + lowValue;
-  } // returned function
+
+    /* normalize amplitudes */
+    amplitudes.forEach(
+      (value, kh) =>
+        (amplitudes[kh] = (value / globAmplitude) * (highValue - lowValue))
+    );
+
+    /* returned function here */
+    return function () {
+      let pf, pfl;
+      let signal = 0;
+      for (let kh = nbHarmonics; kh >= 1; --kh) {
+        pf = phases[kh] += increments[kh];
+        if (phases[kh] >= 1) {
+          pf = phases[kh] -= 1;
+          arP0[kh] = arP1[kh];
+          arP1[kh] = rndFunc();
+        } // if full period reached
+        pfl = pf * pf * (3 - 2 * pf); // always 0..1, but smoother
+        signal += (arP0[kh] * (1 - pfl) + arP1[kh] * pfl) * amplitudes[kh];
+      } // for kh
+      return signal + lowValue;
+    }; // returned function
   } // NoiseGen
 
-// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
   function removeElement(array, element) {
     let idx = array.indexOf(element);
-    if (idx == -1) throw ('Bug ! indexOf -1 in removeElement');
+    if (idx == -1) throw 'Bug ! indexOf -1 in removeElement';
     array.splice(idx, 1);
   } // removeElement
 
+  //-----------------------------------------------------------------------------
+  function Particle() {
+    this.x = org.x;
+    this.y = org.y;
 
-//-----------------------------------------------------------------------------
-function Particle () {
+    this.dir = alea(m2PI);
+    this.speed = initSpeed * alea(0.8, 1.4);
 
-  this.x = org.x;
-  this.y = org.y;
+    this.genddir = NoiseGen(null, 100, 2, 0.8, -0.03, 0.03);
 
-  this.dir = alea(m2PI);
-  this.speed = initSpeed * alea(0.8, 1.4);
+    this.r = rMax * alea(0.8, 1.2);
+    this.dR = (rMax / 300) * alea(0.8, 1.4);
 
-  this.genddir = NoiseGen(null, 100, 2, 0.8, -0.03, 0.03);
+    this.hue = hue;
+    hue = (hue + intAlea(-2, 2)) % 360;
+    this.genlum = NoiseGen(null, alea(10, 20), 0, 0.8, 20, 80);
+  } // Particle
 
-  this.r = rMax * alea(0.8,1.2);
-  this.dR = rMax / 300 * alea(0.8, 1.4)
+  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-  this.hue = hue;
-  hue = (hue + intAlea( -2, 2)) % 360;
-  this.genlum = NoiseGen(null, alea(10,20), 0, 0.8, 20, 80);
+  Particle.prototype.move = function () {
+    this.dir = (this.dir + this.genddir()) % m2PI;
+    //  this.speed += 0.01;
 
-} // Particle
+    this.r -= this.dR;
+    if (this.r < 0) return false;
+    this.x += this.speed * mcos(this.dir);
+    this.y += this.speed * msin(this.dir);
 
-// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    if (
+      this.y < -this.r ||
+      this.y > maxy + this.r ||
+      this.x < -this.r ||
+      this.x > maxx + this.r
+    )
+      return false;
 
-Particle.prototype.move = function () {
+    return true;
+  }; // Particle.move
 
-  this.dir = (this.dir + this.genddir()) % m2PI;
-//  this.speed += 0.01;
+  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-  this.r -= this.dR;
-  if (this.r < 0) return false;
-  this.x += this.speed * mcos(this.dir);
-  this.y += this.speed * msin(this.dir);
+  Particle.prototype.draw = function () {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, m2PI);
+    ctx.fillStyle = `hsl(${this.hue},100%,${this.genlum()}%)`;
+    ctx.fill();
+  }; // Particle.draw
 
-  if (this.y < -this.r || this.y > maxy + this.r || this.x < -this.r || this.x > maxx + this.r) return false;
+  //-----------------------------------------------------------------------------
+  // returns false if nothing can be done, true if drawing done
 
-  return true;
-} // Particle.move
+  function startOver() {
+    // canvas dimensions
 
-// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    maxx = window.innerWidth;
+    maxy = window.innerHeight;
 
-Particle.prototype.draw = function () {
+    if (maxx < 10) return false;
 
-  ctx.beginPath();
-  ctx.arc(this.x, this.y,this.r,0,m2PI);
-  ctx.fillStyle = `hsl(${this.hue},100%,${this.genlum()}%)`;
-  ctx.fill();
+    lRef = msqrt(maxx * maxy);
 
-} // Particle.draw
+    initSpeed = lRef * 0.001;
+    rMax = lRef * 0.01;
 
-//-----------------------------------------------------------------------------
-// returns false if nothing can be done, true if drawing done
+    canv.style.left = (window.innerWidth - maxx) / 2 + 'px';
+    canv.style.top = (window.innerHeight - maxy) / 2 + 'px';
 
-function startOver() {
+    ctx.canvas.width = maxx;
+    ctx.canvas.height = maxy;
+    ctx.lineJoin = 'round'; // placed here because reset when canvas resized
+    hue = intAlea(360);
+    org = { x: maxx / 2, y: maxy / 2 };
 
-// canvas dimensions
+    particles = [];
 
-  maxx = window.innerWidth;
-  maxy = window.innerHeight;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, maxx, maxy);
 
-  if (maxx < 10) return false;
+    return true; // ok
+  } // startOver
 
-  lRef = msqrt(maxx * maxy);
+  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  function mouseClick() {
+    click = true;
+  } // mouseMove
 
-  initSpeed = lRef * 0.001;
-  rMax = lRef * 0.01;
+  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  let animate;
+  {
+    // scope for animate
 
-  canv.style.left = ((window.innerWidth ) - maxx) / 2 + 'px';
-  canv.style.top = ((window.innerHeight ) - maxy) / 2 + 'px';
-
-  ctx.canvas.width = maxx;
-  ctx.canvas.height = maxy;
-  ctx.lineJoin = 'round';   // placed here because reset when canvas resized
-  hue = intAlea(360);
-  org = {x: maxx / 2, y: maxy / 2};
-
-  particles = [];
-
-  ctx.fillStyle ='#000';
-  ctx.fillRect(0, 0, maxx, maxy);
-
-  return true; // ok
-
-} // startOver
-
-// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-function mouseClick() {
-  click = true;
-} // mouseMove
-
-// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-let animate;
-{ // scope for animate
-
-animate = function (tStamp) {
-
-  if (click && startOver()) click = false;
-  if (particles) {
-
-    if (particles.length < 200) {
-      particles.push(new Particle());
-    }
-    particles.forEach((part,k) => {
-      if (part.move() == false ) {
-        removeElement(particles, part);
-      } else part.draw();
-    });
-  }
-  window.requestAnimationFrame(animate);
-
-} // animate
-} // scope for animate
-//------------------------------------------------------------------------
-//------------------------------------------------------------------------
-// beginning of execution
+    animate = function (tStamp) {
+      if (click && startOver()) click = false;
+      if (particles) {
+        if (particles.length < 200) {
+          particles.push(new Particle());
+        }
+        particles.forEach((part, k) => {
+          if (part.move() == false) {
+            removeElement(particles, part);
+          } else part.draw();
+        });
+      }
+      window.requestAnimationFrame(animate);
+    }; // animate
+  } // scope for animate
+  //------------------------------------------------------------------------
+  //------------------------------------------------------------------------
+  // beginning of execution
 
   {
     canv = document.createElement('canvas');
-    canv.style.position="absolute";
+    canv.style.position = 'absolute';
     document.body.appendChild(canv);
     ctx = canv.getContext('2d');
   } // canvas creation
 
-  window.addEventListener('click',mouseClick);
+  window.addEventListener('click', mouseClick);
 
   window.requestAnimationFrame(animate);
   click = true; // to run startOver
-
 }); // window load listener
